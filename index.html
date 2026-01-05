@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fantasy Chronicles | Missions & Merchant Update</title>
+    <style>
+        :root {
+            --bg: #09090b; --surface: #121216; --panel: #1c1c21;
+            --accent: #b91c1c; --gold: #f59e0b; --essence: #38bdf8; --text: #f4f4f5;
+            --common: #94a3b8; --rare: #3b82f6; --legendary: #f59e0b; --mythical: #a855f7;
+            --skill: #ec4899; --auto: #10b981;
+            --afx-fire: #ef4444; --afx-void: #8b5cf6; --afx-tank: #64748b;
+        }
+        body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* SCROLLBARS */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+		
+		
+		/* Responsive Overrides */
+/* Mobile Toggle Button Styling */
+#mobile-toggle {
+    display: none;
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 10001; 
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+
+@media (max-width: 768px) {
+    #mobile-toggle { display: block; }
+    #sidebar-close { display: block !important; }
+
+    body {
+        flex-direction: column;
+        overflow-x: hidden;
+    }
+
+    #sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 280px;
+        z-index: 10000;
+        transform: translateX(-100%); /* Start hidden off-screen */
+        transition: transform 0.3s ease-in-out;
+        background: #000;
+        box-shadow: 5px 0 25px rgba(0,0,0,0.8);
+    }
+
+    /* This class will be added by JS to show the menu */
+    #sidebar.open {
+        transform: translateX(0);
+    }
+
+    #main-content {
+        width: 100%;
+        padding: 60px 15px 20px 15px !important; /* Fixed: Added top padding for the menu button */
+        box-sizing: border-box;
+    }
+
+    #status-bar {
+        left: 0 !important; /* Fixed: Removes the desktop 320px offset */
+        width: 100%;
+        top: 0;
+        height: 45px;
+    }
+    
+    /* Make the battle screen more vertical */
+    #battle-screen { padding: 10px !important; }
+    .battle-header { flex-direction: column !important; gap: 10px; }
+    .battle-header > div { width: 100% !important; }
+}
+
+
+
+@media (max-width: 600px) {
+    .battle-header {
+        flex-direction: column !important;
+        gap: 15px;
+    }
+    
+    .battle-header > div {
+        width: 100% !important; /* Player and Enemy take full width */
+    }
+    
+    #log {
+        height: 250px; /* Shorter log to fit on screen */
+    }
+}
+		
+		.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+.stat-card {
+    background: var(--panel);
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid var(--essence);
+}
+.stat-card b { color: var(--essence); font-size: 1.2rem; }
+
+        #sidebar { width: 280px; background: #000; border-right: 1px solid #27272a; display: flex; flex-direction: column; padding: 20px; flex-shrink: 0; overflow-y: auto; }
+        .nav-btn { background: #18181b; border: 1px solid #27272a; color: #a1a1aa; padding: 12px; margin-bottom: 8px; cursor: pointer; border-radius: 8px; text-align: left; font-weight: 600; transition: 0.2s; }
+        .nav-btn:hover { border-color: #444; color: #fff; }
+        .nav-btn.active { background: var(--accent); color: #fff; border-color: #ef4444; }
+        
+        #main-content { flex-grow: 1; padding: 30px; overflow-y: auto; position: relative; }
+        .panel { background: var(--surface); border: 1px solid #27272a; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 15px; }
+        .card { background: var(--panel); border: 1px solid #27272a; border-radius: 10px; padding: 15px; position: relative; }
+        
+        .btn-act { background: #16a34a; color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; width: 100%; margin-top: 8px; font-weight: 700; transition: 0.2s; }
+        .btn-act:disabled { opacity: 0.15; cursor: not-allowed; }
+        .btn-act:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+        .btn-secondary { background: #4b5563; }
+        
+        .info-icon { display: inline-block; width: 18px; height: 18px; background: #3f3f46; border-radius: 50%; text-align: center; font-size: 11px; line-height: 18px; cursor: help; margin-left: 8px; position: relative; }
+        .info-icon:hover::after { content: attr(data-tooltip); position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); width: 200px; background: #000; color: #fff; padding: 10px; border-radius: 6px; z-index: 1000; border: 1px solid #444; font-size: 12px; font-weight: 400; }
+        
+        .quest-box { background: rgba(0,0,0,0.3); border: 1px solid #333; padding: 12px; border-radius: 8px; margin: 10px 0; }
+        .quest-line { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; color: #a1a1aa; }
+        .quest-done { color: var(--auto); text-decoration: line-through; opacity: 0.5; }
+        .region-locked { filter: grayscale(1); opacity: 0.3; pointer-events: none; }
+        
+        #log { background: #000; color: #22c55e; font-family: monospace; padding: 15px; height: 350px; overflow-y: auto; border-radius: 8px; border: 1px solid #333; line-height: 1.6; }
+        .hidden { display: none !important; }
+
+        /* NEW MODAL STYLES */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal-content { background: var(--surface); border: 1px solid #333; width: 400px; padding: 25px; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); text-align: center; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .achieve-row { display: flex; justify-content: space-between; align-items: center; background: var(--panel); padding: 10px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #333; }
+        .achieve-done { border-color: var(--gold); background: rgba(245, 158, 11, 0.1); }
+
+        /* MISSION BAR */
+        .progress-container { background: #222; height: 10px; border-radius: 5px; margin-top: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--rare); width: 0%; transition: width 0.2s linear; }
+		
+		
+		/* Animated Glows */
+@keyframes pulse-legendary {
+    0% { box-shadow: 0 0 5px rgba(245, 158, 11, 0.4); }
+    50% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.8); }
+    100% { box-shadow: 0 0 5px rgba(245, 158, 11, 0.4); }
+}
+
+@keyframes pulse-mythical {
+    0% { box-shadow: 0 0 10px rgba(168, 85, 247, 0.5); filter: brightness(1); }
+    50% { box-shadow: 0 0 30px rgba(168, 85, 247, 0.9); filter: brightness(1.2); }
+    100% { box-shadow: 0 0 10px rgba(168, 85, 247, 0.5); filter: brightness(1); }
+}
+
+/* Apply to Cards */
+.card[style*="var(--legendary)"] {
+    animation: pulse-legendary 3s infinite ease-in-out;
+}
+
+.card[style*="var(--mythical)"] {
+    animation: pulse-mythical 2s infinite ease-in-out;
+    border-width: 2px !important;
+}
+
+/* Particle Container */
+.particle {
+    position: fixed;
+    pointer-events: none;
+    background: var(--mythical);
+    border-radius: 50%;
+    z-index: 100;
+	top: 0;
+    left: 0;
+}
+
+@keyframes particle-fade {
+    0% { transform: translate(var(--startX), var(--startY)) scale(1); opacity: 1; }
+    100% { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; }
+}
+
+#status-bar {
+    position: fixed;
+    top: 0;
+    left: 320px; /* This must match your sidebar width */
+    right: 0;
+    height: 40px; /* Set a fixed height */
+    z-index: 9999; /* Ensure it stays above everything else */
+    background: var(--accent);
+    display: flex; /* Use flex to align text perfectly */
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+	box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+    </style>
+</head>
+<body>
+
+<div id="modal-layer" class="hidden modal-overlay">
+    <div class="modal-content">
+        <h2 id="modal-title" style="margin-top:0; color:var(--gold)">Reward</h2>
+        <div id="modal-body" style="margin: 20px 0; color: #ccc; line-height: 1.5;"></div>
+        <button class="btn-act" onclick="closeModal()">Claim</button>
+    </div>
+</div>
+<button id="mobile-toggle" onclick="toggleSidebar()">☰ Menu</button>
+<div id="sidebar">
+    <div style="text-align:center; border-bottom:1px solid #222; margin-bottom:20px; padding-bottom:20px;">
+        <h2 style="color:var(--gold); margin:0;">Lv. <span id="side-lvl">1</span></h2>
+        <small>XP: <span id="side-xp">0</span> / <span id="side-nxp">25</span></small>
+        <h3 style="margin:15px 0;">💰 <span id="side-gold">500</span></h3>
+        <p style="color:var(--essence); font-weight:bold;">✨ <span id="side-ess">0</span> Essence</p>
+        <p style="color:var(--skill); font-weight:bold;">⚡ <span id="side-pts">1</span> Skill Pts</p>
+    </div>
+    <button class="nav-btn active" onclick="showTab('char')">🛡️ Hero Profile</button>
+    <button class="nav-btn" onclick="showTab('battle')">⚔️ Expeditions</button>
+    <button class="nav-btn" onclick="showTab('missions')">📜 Missions</button>
+	<button class="nav-btn" onclick="showTab('dungeon')">🦇 Dungeon</button>
+    <button class="nav-btn" onclick="showTab('merchant')">⚖️ Merchant</button>
+    <button class="nav-btn" onclick="showTab('skill')">⚡ Skill Tree</button>
+    <button class="nav-btn" onclick="showTab('craft')">🔨 Crafting Lab</button>
+    <button class="nav-btn" onclick="showTab('alchemy')">⚗️ Relics & Pets</button>
+	<button class="nav-btn" onclick="showTab('trophies')">🏆 Trophies</button>
+    <button class="nav-btn" style="border-color:var(--gold); color:var(--gold);" onclick="showTab('achievements')">🏆 Achievements</button>
+	<div class="panel">
+    <h3>Settings</h3>
+    <label>Battle Speed: <span id="speed-val">200</span>ms</label><br>
+    <input type="range" min="10" max="1000" value="200" step="10" 
+           oninput="updateSpeed(this.value)">
+	</div>
+	<button class="nav-btn" onclick="showTab('stats')">📊 Nerd Stats</button>
+    <div style="margin-top: auto; font-size: 10px; color: #444; text-align: center;">Auto-saves every 30s</div>
+</div>
+
+<div id="main-content">
+    <div id="status-bar" class="hidden">
+        <span id="status-msg"></span>... (<span id="status-timer">0s</span>)
+    </div>
+
+    <div id="tab-char" class="tab">
+        <div class="panel"><h3>Attributes</h3><div id="stats-list"></div></div>
+        <div id="pet-display" class="panel hidden"></div>
+        <h3>Equipped Gear</h3><div id="equip-list" class="card-grid" style="margin-bottom:25px;"></div>
+        <h3>Backpack 
+            <button class="btn-act" style="width:auto; display:inline-block; margin:0 0 0 15px; padding:5px 12px; background:#4b5563; font-size:12px;" 
+            onclick="salvageAllCommon()">Salvage All Common</button>
+        </h3>
+		<div class="inventory-controls" style="margin-bottom: 10px; display: flex; gap: 5px;">
+		<button class="btn-act" onclick="setInvFilter('All')">All</button>
+		<button class="btn-act" onclick="setInvFilter('Weapon')">Weapons</button>
+		<button class="btn-act" onclick="setInvFilter('Chestplate')">Armor</button>
+		<button class="btn-act" onclick="setInvSort('rarity')">Sort: Rarity</button>
+		</div>
+        <div id="inv-list" class="card-grid"></div>
+    </div>
+
+    <div id="tab-battle" class="tab hidden">
+        <div id="world-map"></div>
+        <div id="battle-screen" class="hidden" style="flex:1; padding:20px; flex-direction:column;">
+    <div class="battle-header" style="display:flex; justify-content:space-around; align-items:center; margin-bottom:20px; background:var(--panel); padding:15px; border-radius:8px; border:1px solid #333;">
+        <div style="width:40%;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                <b style="color:var(--auto)">YOU</b>
+                <span id="player-hp-text">0 / 0</span>
+            </div>
+            <div style="width:100%; height:12px; background:#000; border-radius:6px; overflow:hidden; border:1px solid #444;">
+                <div id="player-hp-bar" style="width:100%; height:100%; background:var(--auto); transition: width 0.3s ease;"></div>
+            </div>
+        </div>
+
+        <div style="font-size:24px; font-weight:bold; color:var(--accent)">VS</div>
+
+        <div style="width:40%;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                <b id="enemy-name-display" style="color:var(--accent)">ENEMY</b>
+                <span id="enemy-hp-text">0 / 0</span>
+            </div>
+            <div style="width:100%; height:12px; background:#000; border-radius:6px; overflow:hidden; border:1px solid #444;">
+                <div id="enemy-hp-bar" style="width:100%; height:100%; background:var(--accent); transition: width 0.3s ease;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="log" style="flex:1; overflow-y:auto; background:#000; padding:15px; border-radius:8px; font-family:monospace; font-size:13px; border:1px solid #222;"></div>
+    <button class="btn-act" style="margin-top:15px;" onclick="closeBattle()">Close Battle</button>
+</div>
+    </div>
+
+    <div id="tab-missions" class="tab hidden">
+        <div class="panel">
+            <h2>Active Mission</h2>
+            <div id="active-mission" style="min-height: 80px; display: flex; align-items: center; justify-content: center; color: #555;">No Active Mission</div>
+        </div>
+        <h3>Available Contracts</h3>
+        <div class="card-grid" id="mission-list"></div>
+    </div>
+	
+	<div id="tab-dungeon" class="tab hidden">
+	<div class="panel" style="border: 2px solid var(--mythical); text-align: center;">
+    <h2 style="color: var(--mythical)">The Infinite Abyss</h2>
+    <p>Current Room: <b id="dung-room">1</b> | Record: <b id="dung-record">0</b></p>
+    <button class="btn-act" style="background: var(--accent)" onclick="enterDungeon()">
+        Enter Dungeon
+    </button>
+    <small style="color: var(--accent); display: block; margin-top: 10px;">
+        Warning: Death resets progress to Room 1!
+    </small>
+</div>
+	</div>
+
+    <div id="tab-merchant" class="tab hidden">
+        <div class="panel" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h2 style="margin:0">The Wandering Trader</h2>
+                <small id="merch-timer" style="color:#888">Restocks in: --:--:--</small>
+            </div>
+            <button class="btn-act" style="width:auto; background:var(--essence)" onclick="forceRefreshMerchant()">Refresh (100✨)</button>
+        </div>
+        <div class="card-grid" id="merchant-list"></div>
+    </div>
+
+    <div id="tab-skill" class="tab hidden"><div class="panel"><h2>Ancient Masteries</h2><div class="card-grid" id="skill-list"></div></div></div>
+    <div id="tab-craft" class="tab hidden"><div class="panel"><h2>The Master Forge</h2><div class="card-grid" id="craft-list"></div></div></div>
+    
+    <div id="tab-alchemy" class="tab hidden">
+        <div class="panel"><h2>Legendary Relics</h2><div class="card-grid" id="relic-list"></div></div>
+        <div class="panel"><h2>Mystical Pets</h2><div class="card-grid" id="pet-list"></div></div>
+    </div>
+
+	<div id="tab-trophies" class="tab hidden">
+    <div class="panel">
+        <h2>Trophy Room</h2>
+        <p>Your legendary victories are recorded here.</p>
+        <div id="trophy-display" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px;">
+            </div>
+    </div>
+</div>
+    <div id="tab-achievements" class="tab hidden">
+        <div class="panel">
+            <h2>Hall of Fame</h2>
+            <div id="achieve-list"></div>
+        </div>
+    </div>
+	
+	<div id="tab-stats" class="tab hidden">
+    <div class="panel">
+        <h2>Global Analytics</h2>
+        <div id="nerd-stats-display" class="stats-grid">
+            </div>
+    </div>
+	</div>
+
+</div>
+
+<script>
+/** ENGINE DATA **/
+const STAT_KEYS = ["str", "hp", "dex", "end", "int"];
+const TOOLTIPS = {
+    str: "Strength: Increases raw physical damage dealt.",
+    hp: "Vitality: Boosts health. Your HP is tripled in combat.",
+    dex: "Agility: Improves hit chance, speed, and dodge.",
+    end: "Endurance: Lowers damage received from foes.",
+    int: "Intelligence: Boosts XP gain and skill power."
+};
+
+const REGIONS = [
+    {id:0, name:"Dark Forest", quests:[{n:"Hunt 3 Bats", t:"Bat", r:3, c:0}, {n:"Defeat Forest Boss", t:"Forest Boss", r:1, c:0}], enemies:[{n:"Bat", hp:70, s:12, e:5, d:5, xp:15, g:30, drp:0.1}, {n:"Forest Boss", hp:700, s:55, e:35, d:12, xp:350, g:1000, drp:1}]},
+    {id:1, name:"Bone Desert", quests:[{n:"Slay 5 Skeletons", t:"Skeleton", r:5, c:0}, {n:"Vanquish Lich Boss", t:"Lich King", r:1, c:0}], enemies:[{n:"Skeleton", hp:450, s:110, e:80, d:15, xp:150, g:450, drp:0.15}, {n:"Lich King", hp:4000, s:200, e:180, d:30, xp:2500, g:6500, drp:1}]},
+    {id:2, name:"Crystal Mines", quests:[{n:"Mine 5 Golems", t:"Golem", r:5, c:0}, {n:"Shatter Queen Boss", t:"Crystal Queen", r:1, c:0}], enemies:[{n:"Golem", hp:2200, s:350, e:350, d:10, xp:550, g:1400, drp:0.2}, {n:"Crystal Queen", hp:14000, s:700, e:600, d:45, xp:12000, g:35000, drp:1}]},
+    {id:3, name:"The Void", quests:[{n:"Purge 10 Wraiths", t:"Wraith", r:10, c:0}, {n:"Defeat Void God", t:"Void God", r:1, c:0}], enemies:[{n:"Wraith", hp:10000, s:1200, e:900, d:85, xp:4500, g:12000, drp:0.25}, {n:"Void God", hp:100000, s:3000, e:2500, d:140, xp:300000, g:700000, drp:1}]},
+    {id:4, name:"Inferno Abyss", quests:[{n:"Exorcise 15 Demons", t:"Demon", r:15, c:0}, {n:"Destroy Baal", t:"Baal", r:1, c:0}], enemies:[{n:"Demon", hp:30000, s:2200, e:1800, d:110, xp:25000, g:50000, drp:0.3}, {n:"Baal", hp:600000, s:9000, e:8000, d:200, xp:3000000, g:7000000, drp:1}]}
+];
+
+const AFFIXES = [
+    { n: "Vampiric", c: "#ef4444", f: (e) => { e.n = "Vampiric " + e.n; e.vamp = 0.15; } },
+    { n: "Colossal", c: "#a855f7", f: (e) => { e.n = "Colossal " + e.n; e.hp *= 2; e.xp *= 1.5; } },
+    { n: "Savage", c: "#f59e0b", f: (e) => { e.n = "Savage " + e.n; e.s *= 1.4; e.g *= 1.3; } },
+    { n: "Armored", c: "#64748b", f: (e) => { e.n = "Armored " + e.n; e.e *= 1.5; } }
+];
+
+const ACHIEVEMENTS = [
+    { id: 'k1', n: 'Novice Slayer', desc: 'Kill 50 Enemies', req: (p) => p.stats.kills >= 50, rw: { type: 'gold', val: 5000 } },
+    { id: 'k2', n: 'Master Slayer', desc: 'Kill 1,000 Enemies', req: (p) => p.stats.kills >= 1000, rw: { type: 'ess', val: 500 } },
+    { id: 'g1', n: 'Hoarder', desc: 'Loot 100 Items', req: (p) => p.stats.looted >= 100, rw: { type: 'gold', val: 20000 } },
+    { id: 'b1', n: 'Boss Hunter', desc: 'Kill 10 Bosses', req: (p) => p.stats.bossKills >= 10, rw: { type: 'ess', val: 250 } },
+    { id: 'l1', n: 'Survivor', desc: 'Reach Level 10', req: (p) => p.lvl >= 10, rw: { type: 'gold', val: 10000 } }
+];
+
+// NEW: Mission Configs (JSON-style)
+const MISSION_DATA = {
+    titles: ["Scout the Area", "Defend the Village", "Escort the Caravan", "Raid the Dungeon", "Hunt the Beast"],
+    rarity: [
+        { id: "COMMON", mul: 1, time: 300, chance: 0.1, color: "common" }, // 5 mins
+        { id: "RARE", mul: 3, time: 900, chance: 0.25, color: "rare" }, // 15 mins
+        { id: "LEGENDARY", mul: 10, time: 3600, chance: 0.6, color: "legendary" }, // 1 hour
+        { id: "MYTHICAL", mul: 50, time: 14400, chance: 1.0, color: "mythical" } // 4 hours
+    ]
+};
+
+const ITEM_SETS = {
+    "Vampire": {
+        name: "Vampire Lord",
+        bonuses: [
+            { count: 2, stat: "str", value: 50, type: "flat" },   // 2 pieces: +50 STR
+            { count: 4, stat: "hp", value: 0.2, type: "mult" }   // 4 pieces: +20% HP
+        ]
+    },
+    "Warden": {
+        name: "Ancient Warden",
+        bonuses: [
+            { count: 2, stat: "end", value: 100, type: "flat" },
+            { count: 4, stat: "end", value: 0.5, type: "mult" }
+        ]
+    }
+};
+
+/** GAME STATE **/
+let p = {
+    lvl: 1, xp: 0, gold: 50000000, essence: 1000000000, pts: 5000000000,
+    base: {str:10, hp:100, dex:10, end:10, int:10},
+    train: {str:0, hp:0, dex:0, end:0, int:0},
+    relics: {str:0, hp:0, dex:0, end:0, int:0},
+    skills: {double:0, blast:0, regen:0},
+    pet: null, inv: [], unlocked: [0],
+    equip: {Weapon: null, Chestplate: null, Helmet: null, Necklace: null},
+    busy: false, busyUntil: 0,
+	trophies: [],
+	settings: { battleSpeed: 200 },
+    lastSave: Date.now(),
+    lastLogin: null,
+    streak: 0,
+    stats: { kills: 0, bossKills: 0, looted: 0, mythicalFound: 0, goldEarned: 0, deaths: 0 },
+    claimedAch: [],
+    // NEW: Merchant & Mission State
+    merchant: { stock: [], nextRefresh: 0 },
+    missions: { available: [], active: null } 
+};
+p.dungeon = {
+    currentRoom: 1,
+    highScore: 0,
+    isActive: false,
+	runGold: 0,
+    runXp: 0,
+    runItems: []
+};
+let invFilter = 'All'; 
+let currentSort = 'rarity';
+
+/** SAVE/LOAD SYSTEM **/
+function saveGame() {
+    p.lastSave = Date.now();
+    localStorage.setItem('fantasyRPG_Save_V2', JSON.stringify(p));
+}
+
+function loadGame() {
+    const s = localStorage.getItem('fantasyRPG_Save_V2');
+    if(s) {
+        let d = JSON.parse(s);
+        p = { ...p, ...d, stats: { ...p.stats, ...d.stats } }; 
+		if(d.dungeon) p.dungeon = { ...p.dungeon, ...d.dungeon };
+        p.inv = d.inv || [];
+        STAT_KEYS.forEach(k => { if(isNaN(p.relics[k])) p.relics[k]=0; });
+    }
+    checkOfflineProgress();
+    checkDailyLogin();
+    checkMerchantRefresh();
+    if(p.missions.available.length === 0) refreshMissions();
+    updateUI();
+}
+
+/** NEW: MERCHANT LOGIC **/
+function checkMerchantRefresh() {
+    if(Date.now() > p.merchant.nextRefresh) {
+        generateMerchantStock();
+    }
+}
+
+function forceRefreshMerchant() {
+    if(p.essence >= 100) {
+        p.essence -= 100;
+        generateMerchantStock();
+        updateUI();
+    }
+}
+
+function generateMerchantStock() {
+    p.merchant.stock = [];
+    for(let i=0; i<5; i++) {
+        let item = genGear(); // Use existing generator
+        // Calculate price based on rarity stat multiplier
+        let mult = {COMMON:1, RARE:5, LEGENDARY:20, MYTHICAL:100}[item.rarity];
+        item.price = Math.floor(p.lvl * 200 * mult);
+        p.merchant.stock.push(item);
+    }
+    // Set next refresh to 24 hours from now
+    p.merchant.nextRefresh = Date.now() + (24 * 60 * 60 * 1000);
+}
+
+function buyItem(idx) {
+    let item = p.merchant.stock[idx];
+    if(p.gold >= item.price) {
+        p.gold -= item.price;
+        p.inv.push(item);
+        p.merchant.stock.splice(idx, 1);
+        p.stats.looted++;
+        updateUI();
+    }
+}
+
+function getGlobalBonus() {
+    const bonusPerTrophy = 0.02; // 2%
+    return 1 + (p.trophies.length * bonusPerTrophy);
+}
+
+
+function buyPet(id) {
+    const petP = [{n:'Life Slime', d:'Heals 70 HP', id:0, g:2500}, {n:'Fire Drake', d:'Deals 300 DMG', id:1, g:20000}];
+    const selectedPet = petP.find(pt => pt.id === id);
+    
+    if (selectedPet && p.gold >= selectedPet.g) {
+        p.gold -= selectedPet.g;
+        p.pet = selectedPet;
+        saveGame(); // Crucial for UX
+        updateUI();
+    }
+}
+
+
+function updateSpeed(val) {
+    if(!p.settings) p.settings = {};
+    p.settings.battleSpeed = parseInt(val);
+    document.getElementById('speed-val').innerText = val;
+}
+
+function setInvFilter(f) { 
+    invFilter = f; 
+    updateUI(); // Refresh the screen immediately
+}
+
+function setInvSort(s) {
+    currentSort = s;
+    updateUI(); // Refresh the screen immediately
+}
+
+/** NEW: MISSION LOGIC **/
+function refreshMissions() {
+    p.missions.available = [];
+    for(let i=0; i<3; i++) {
+        let rRand = Math.random();
+        let rarity = rRand > 0.95 ? MISSION_DATA.rarity[3] : (rRand > 0.8 ? MISSION_DATA.rarity[2] : (rRand > 0.5 ? MISSION_DATA.rarity[1] : MISSION_DATA.rarity[0]));
+        let title = MISSION_DATA.titles[Math.floor(Math.random() * MISSION_DATA.titles.length)];
+        
+        p.missions.available.push({
+            id: Math.random(),
+            title: title,
+            rarity: rarity.id,
+            duration: rarity.time, // in seconds
+            color: rarity.color,
+            rewards: {
+                gold: p.lvl * 100 * rarity.mul,
+                xp: p.lvl * 50 * rarity.mul,
+                dropChance: rarity.chance
+            }
+        });
+    }
+}
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('open');
+}
+
+function startMission(idx) {
+	if(p.busy || p.missions.active) return;
+    let m = p.missions.available[idx];
+    p.missions.active = {
+        ...m,
+        startTime: Date.now(),
+        endTime: Date.now() + (m.duration * 1000)
+    };
+	p.busy = true; // LOCK the player
+    p.busyUntil = p.missions.active.endTime;
+	document.getElementById('status-msg').innerText = "Mission: " + m.title;
+    p.missions.available.splice(idx, 1);
+    updateUI();
+}
+
+function completeMission() {
+    if(!p.missions.active) return;
+    let m = p.missions.active;
+    if(Date.now() < m.endTime) return;
+
+    // Grants rewards
+    p.gold += m.rewards.gold;
+    p.xp += m.rewards.xp;
+    let lootMsg = "";
+    
+    if(Math.random() < m.rewards.dropChance) {
+        let item = genGear(m.rarity);
+        p.inv.push(item);
+        lootMsg = `<br><b style="color:var(--mythical)">LOOT: ${item.name}</b>`;
+    }
+
+    showModal("Mission Complete", `You finished <b>${m.title}</b>!<br><br>Rewards:<br>
+    <b style="color:var(--gold)">+${m.rewards.gold} Gold</b><br>
+    <b style="color:var(--auto)">+${m.rewards.xp} XP</b>${lootMsg}`);
+
+    p.missions.active = null;
+    p.busy = false; // RELEASE the lock
+	document.getElementById('active-mission').innerHTML = "No Active Mission"; // Add this line
+    refreshMissions();
+    
+    // Check level up from XP
+    while(p.xp >= (Math.floor(30 * Math.pow(p.lvl, 1.7)))) { p.xp -= (Math.floor(30 * Math.pow(p.lvl, 1.7))); p.lvl++; p.pts++; }
+    saveGame();
+    updateUI();
+}
+
+/** OFFLINE & DAILY LOGIC (Existing) **/
+function checkOfflineProgress() {
+    let now = Date.now();
+    if(p.lastSave) {
+        let sec = Math.floor((now - p.lastSave) / 1000);
+        // Check Mission Offline
+        if(p.missions.active && now > p.missions.active.endTime) {
+            // Mission finished while offline, we just leave it ready to claim
+            // logic handled in UI render
+        }
+
+        if(sec > 60) {
+            let g = Math.floor(sec/60 * (p.lvl * 15)); 
+            let x = Math.floor(sec/60 * (p.lvl * 5));
+            p.gold += g; p.xp += x;
+            showModal("Welcome Back!", `Offline for ${Math.floor(sec/60)}m.<br>Passive Gain:<br><b style="color:var(--gold)">+${g} Gold</b><br><b style="color:var(--auto)">+${x} XP</b>`);
+        }
+    }
+}
+
+function checkDailyLogin() {
+    let today = new Date().toDateString();
+    if(p.lastLogin !== today) {
+        let yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+        if(p.lastLogin === yesterday.toDateString()) p.streak++; else p.streak = 1;
+        let rw = p.streak * 10; if(p.streak % 7 === 0) rw *= 3;
+        p.essence += rw;
+        p.lastLogin = today;
+        setTimeout(() => showModal("Daily Login", `Streak: <b>${p.streak}</b><br><b style="color:var(--essence)">+${rw} Essence</b>`), 500);
+    }
+}
+
+function showModal(title, html) {
+    document.getElementById('modal-title').innerText = title;
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal-layer').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modal-layer').classList.add('hidden'); }
+
+/** CORE LOGIC **/
+const getStat = (s) => {
+    // 1. Base Stats (Level + Training + Relics)
+    let base = p.base[s] + (p.lvl * 5) + p.train[s] + (p.relics[s] * 50);
+    
+    let flatBonus = 0;
+    let multiplier = 1.0;
+    let setCounts = {};
+
+    // 2. Scan Equipped Gear for Stats and Set Pieces
+    Object.values(p.equip).forEach(it => {
+        if (!it) return;
+
+        // Regular Item Stats
+        it.stats.forEach(st => {
+            if (st.t === s) flatBonus += st.v;
+        });
+
+        // Track Set Pieces
+        if (it.set) {
+            setCounts[it.set] = (setCounts[it.set] || 0) + 1;
+        }
+    });
+
+    // 3. Apply Set Bonuses
+    Object.entries(setCounts).forEach(([setKey, count]) => {
+        const setDef = ITEM_SETS[setKey];
+        if (setDef) {
+            setDef.bonuses.forEach(bonus => {
+                if (count >= bonus.count && bonus.stat === s) {
+                    if (bonus.type === "flat") flatBonus += bonus.value;
+                    if (bonus.type === "mult") multiplier += bonus.value;
+                }
+            });
+        }
+    });
+
+    // Final Calculation: (Base + Gear + Flat Sets) * Multipliers
+    return Math.floor((base + flatBonus) * multiplier);
+};
+function equipItem(id) {
+    // Find the item in the inventory by its unique ID
+    const itemIndex = p.inv.findIndex(it => it.id === id);
+    if (itemIndex === -1) return; // Item not found
+    
+    const item = p.inv[itemIndex];
+    const slot = item.slot;
+    const currentlyEquipped = p.equip[slot];
+
+    // Swap logic
+    if (currentlyEquipped) {
+        p.inv.push(currentlyEquipped);
+    }
+
+    p.equip[slot] = item;
+    p.inv.splice(itemIndex, 1); // Remove using the correct found index
+    
+    updateUI();
+    saveGame();
+}
+
+/** * Converts an item into essence and removes it from the inventory.
+ */
+function salvageItem(id, value) {
+    const itemIndex = p.inv.findIndex(it => it.id === id);
+    if (itemIndex === -1) return;
+
+    p.essence += value;
+    p.inv.splice(itemIndex, 1);
+    
+    updateUI();
+    saveGame();
+}
+
+
+function genGear(rarity = null) {
+    const slot = ["Weapon", "Chestplate", "Helmet", "Necklace"][Math.floor(Math.random()*4)];
+    
+    // 1. Determine Rarity
+    if(!rarity) {
+        let r = Math.random();
+        rarity = r > 0.98 ? "MYTHICAL" : (r > 0.9 ? "LEGENDARY" : (r > 0.7 ? "RARE" : "COMMON"));
+    }
+
+    // 2. Determine if it belongs to a Set
+    let setTag = null;
+    if (rarity.toLowerCase() === "legendary" || rarity.toLowerCase() === "mythical") {
+        if (Math.random() > 0.5) {
+            const setKeys = Object.keys(ITEM_SETS);
+            setTag = setKeys[Math.floor(Math.random() * setKeys.length)];
+        }
+    }
+
+    // 3. Create the Item Object (Only ONE declaration)
+    let item = { 
+        id: Math.random(), 
+        name: (setTag ? ITEM_SETS[setTag].name + " " : rarity + " ") + slot, 
+        slot: slot, 
+        rarity: rarity, 
+        set: setTag, 
+        stats: [] 
+    };
+
+    // 4. Generate Stats based on rarity
+    let m = {COMMON:1, RARE:4, LEGENDARY:12, MYTHICAL:70}[rarity];
+    let statCount = rarity.toLowerCase() === "mythical" ? 3 : (rarity.toLowerCase() === "legendary" ? 2 : 1);
+    let pool = [...STAT_KEYS];
+
+    for(let i=0; i < statCount; i++) {
+        if(pool.length === 0) break;
+        let s = pool.splice(Math.floor(Math.random()*pool.length), 1)[0];
+        item.stats.push({t: s, v: Math.floor(p.lvl * 12 * m)});
+    }
+	
+    // 5. Mythical Effects
+    if(rarity.toLowerCase() === 'mythical') {
+        p.stats.mythicalFound = (p.stats.mythicalFound || 0) + 1;
+        setTimeout(() => {
+            const mythicalCards = document.querySelectorAll('.card[style*="mythical"]');
+            if(mythicalCards.length > 0) createParticles(mythicalCards[0]);
+        }, 100);
+    }
+
+    return item;
+}
+
+function createParticles(el) {
+    // If element doesn't exist yet, target the center of the screen
+    let startX = window.innerWidth / 2;
+    let startY = window.innerHeight / 2;
+
+    if (el) {
+        const rect = el.getBoundingClientRect();
+        startX = rect.left + (rect.width / 2);
+        startY = rect.top + (rect.height / 2);
+    }
+
+    for (let i = 0; i < 25; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        
+        // Visuals
+        const size = Math.random() * 6 + 4;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.background = Math.random() > 0.5 ? 'var(--mythical)' : 'var(--gold)';
+        p.style.boxShadow = `0 0 10px ${p.style.background}`;
+
+        // Movement Math
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 150 + 50;
+        const destX = startX + Math.cos(angle) * distance;
+        const destY = startY + Math.sin(angle) * distance;
+
+        // Set CSS Variables for the animation
+        p.style.setProperty('--startX', startX + 'px');
+        p.style.setProperty('--startY', startY + 'px');
+        p.style.setProperty('--x', destX + 'px');
+        p.style.setProperty('--y', destY + 'px');
+
+        p.style.animation = `particle-fade ${Math.random() * 0.6 + 0.6}s cubic-bezier(0.1, 0.8, 0.3, 1) forwards`;
+
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
+    }
+}
+
+// Update your genGear/inventory render logic:
+// Inside your updateUI() where you map through inventory, 
+// you can add a check: if(it.rarity === 'MYTHICAL') // trigger effect when tab opens
+
+function updateBattleBars(pCurrent, pMax, eCurrent, eMax, eName) {
+    // Calculate percentages for the CSS width
+const pPct = Math.min(100, Math.max(0, (pCurrent / pMax) * 100));
+    const ePct = Math.min(100, Math.max(0, (eCurrent / eMax) * 100));
+
+    // Update Player Bar
+    document.getElementById('player-hp-bar').style.width = pPct + "%";
+    document.getElementById('player-hp-text').innerText = `${Math.ceil(pCurrent)} / ${pMax}`;
+
+    // Update Enemy Bar
+    document.getElementById('enemy-hp-bar').style.width = ePct + "%";
+    document.getElementById('enemy-hp-text').innerText = `${Math.ceil(eCurrent)} / ${eMax}`;
+    document.getElementById('enemy-name-display').innerText = eName;
+    
+    // Optional: Change bar color to red when low health
+    document.getElementById('player-hp-bar').style.background = pPct < 30 ? "#ef4444" : "var(--auto)";
+}
+
+function salvageAllCommon() {
+    const commonCount = p.inv.filter(it => it.rarity === "COMMON").length;
+    if (commonCount === 0) return;
+    p.essence += (commonCount * 30);
+    p.inv = p.inv.filter(it => it.rarity !== "COMMON");
+    updateUI();
+}
+
+// 1. PLACE THE FUNCTION NEAR YOUR OTHER CORE LOGIC
+function handleDungeonEnd(victory) {
+    if(victory) {
+        // --- 1. Calculate Room Rewards ---
+        // XP is small and static; Gold rises notably (Exponentially)
+        let roomXp = 5 + (p.dungeon.currentRoom * 2);
+        let roomGold = Math.floor(100 * Math.pow(1.18, p.dungeon.currentRoom)); 
+        
+        p.dungeon.runXp += roomXp;
+        p.dungeon.runGold += roomGold;
+
+		// --- 2. Item Drop Logic ---
+		// Only bosses (every 10th room) can drop items
+		if (p.dungeon.currentRoom >= 10 && p.dungeon.currentRoom % 10 === 0) {
+			
+			// Calculate drop chance: 5% base + 3% for every boss after the first
+			let bossCount = (p.dungeon.currentRoom / 10) - 1;
+			let dropChance = 0.05 + (bossCount * 0.03);
+			
+			// Cap at 100% (1.0)
+			if (dropChance > 1.0) dropChance = 1.0;
+
+			// Debugging (Optional): Log the chance to console to see if it's working
+			console.log(`Boss Room ${p.dungeon.currentRoom}: Drop Chance is ${Math.round(dropChance * 100)}%`);
+
+			if (Math.random() < dropChance) {
+				let item = genGear(); 
+				p.dungeon.runItems.push(item);
+			}
+		}
+
+        // --- 3. Progression ---
+        p.dungeon.currentRoom++;
+        if(p.dungeon.currentRoom > p.dungeon.highScore) {
+            p.dungeon.highScore = p.dungeon.currentRoom;
+        }
+
+        // Short delay before next room (no modal to keep flow fast)
+        setTimeout(() => {
+            if(p.dungeon.isActive) startDungeonRoom();
+        }, 1000);
+
+    } else {
+        // --- 4. Death & Final Payout ---
+        // Transfer accumulated rewards to player object
+        p.gold += p.dungeon.runGold;
+        p.xp += p.dungeon.runXp;
+        p.inv.push(...p.dungeon.runItems);
+
+        // Build the Summary UI
+        let itemNames = p.dungeon.runItems.map(i => `<br>🎁 ${i.name}`).join('');
+        let summaryHtml = `
+            <div style="text-align:left; background:rgba(0,0,0,0.3); padding:15px; border-radius:8px;">
+                <p>Floors Cleared: <b>${p.dungeon.currentRoom - 1}</b></p>
+                <p style="color:var(--gold)">💰 Gold Gained: +${p.dungeon.runGold.toLocaleString()}</p>
+                <p style="color:var(--auto)">✨ XP Gained: +${p.dungeon.runXp}</p>
+                <p style="color:var(--mythical)">📦 Items Found: ${p.dungeon.runItems.length}${itemNames}</p>
+            </div>
+            <p style="margin-top:15px;">Highest Floor: <b>Room ${p.dungeon.highScore}</b></p>
+        `;
+
+        showModal("Dungeon Run Over", summaryHtml);
+
+        // Reset Dungeon State for next run
+        p.dungeon.currentRoom = 1;
+        p.dungeon.isActive = false;
+        p.dungeon.runGold = 0;
+        p.dungeon.runXp = 0;
+        p.dungeon.runItems = [];
+
+        // Correct Navigation
+        showTab('dungeon');
+        document.getElementById('battle-screen').classList.add('hidden');
+    }
+    
+    // Check level up from total XP gain
+    while(p.xp >= (Math.floor(30 * Math.pow(p.lvl, 1.7)))) { 
+        p.xp -= (Math.floor(30 * Math.pow(p.lvl, 1.7))); 
+        p.lvl++; 
+        p.pts++; 
+    }
+    
+    updateUI();
+    saveGame(); // Persist the new high score and rewards
+}
+
+
+async function runDungeonCombat(enemy) {
+    // Current health tracking (Live variables)
+    let ph = getStat('hp') * 3;
+    let eh = enemy.hp;
+    const pMax = ph;
+    const eMax = eh;
+
+    // UI Setup
+    updateBattleBars(ph, pMax, eh, eMax, enemy.n);
+    const logBox = document.getElementById('log');
+    logBox.innerHTML = `<b style="color:var(--mythical)">DUNGEON FLOOR ${p.dungeon.currentRoom}</b><br><b>COMBAT: ${enemy.n}</b><br><hr>`;
+
+    let t = 0;
+    while(ph > 0 && eh > 0 && t < 500) { // Safety cap at 500 turns
+        t++;
+        let turnLog = "";
+
+        // --- Pet Turn ---
+        if(p.pet && t % 4 === 0) {
+            if(p.pet.id === 0) { ph += 70; turnLog += `<span style="color:var(--auto)">[Pet] Heals 70!</span><br>`; }
+            if(p.pet.id === 1) { eh -= 300; turnLog += `<span style="color:var(--skill)">[Pet] Deals 300 DMG!</span><br>`; }
+        }
+
+        // --- Player Turn ---
+        // Hit chance based on DEX
+        if(Math.random() * (getStat('dex') + 10) < getStat('dex')) {
+            let d = Math.max(1, getStat('str') - (enemy.e / 3));
+            d *= getGlobalBonus(); // Apply Trophy bonuses
+
+            // Skill: Triple Strike
+            if(p.skills.double > 0 && Math.random() < 0.25) {
+                d *= 3;
+                turnLog += `<span style="color:var(--gold)">CRITICAL TRIPLE STRIKE!</span> `;
+            }
+
+            eh -= d;
+            turnLog += `You hit ${enemy.n} for <b>${Math.floor(d)}</b>!<br>`;
+        } else {
+            turnLog += `<span style="color:#666">You missed...</span><br>`;
+        }
+
+        // Check if Enemy Died
+        if(eh <= 0) {
+            updateBattleBars(ph, pMax, 0, eMax, enemy.n);
+            logBox.innerHTML += turnLog;
+            handleDungeonEnd(true); // Call victory handler
+            return;
+        }
+
+        // --- Enemy Turn ---
+        // Enemy hit chance vs Player DEX
+        if(Math.random() * (enemy.d + getStat('dex')) < enemy.d) {
+            let ed = Math.max(1, enemy.s - (getStat('end') / 2));
+            ph -= ed;
+            
+            // Handle Enemy Vampirism (if boss has it)
+            if(enemy.vamp) { eh += (ed * enemy.vamp); }
+
+            turnLog += `<span style="color:var(--accent)">${enemy.n} hits you for ${Math.floor(ed)}!</span><br>`;
+        } else {
+            turnLog += `<span style="color:#666">${enemy.n} missed...</span><br>`;
+        }
+
+        // Check if Player Died
+        if(ph <= 0) {
+            updateBattleBars(0, pMax, eh, eMax, enemy.n);
+            logBox.innerHTML += turnLog;
+            handleDungeonEnd(false); // Call defeat handler
+            return;
+        }
+
+        // Visual Updates
+        logBox.innerHTML += turnLog;
+        logBox.scrollTop = logBox.scrollHeight;
+        updateBattleBars(ph, pMax, eh, eMax, enemy.n);
+
+        // Turn Delay
+        await new Promise(r => setTimeout(r, p.settings.battleSpeed));
+    }
+}
+
+function enterDungeon() {
+    if(p.busy) return;
+    p.dungeon.isActive = true;
+    startDungeonRoom();
+}
+
+function startDungeonRoom() {
+    let room = p.dungeon.currentRoom;
+    let isBoss = room % 10 === 0;
+    
+    // Scale base stats by room number
+    let scale = Math.pow(1.15, room); 
+    let dungeonEnemy = {
+        n: isBoss ? `Dungeon Guardian (Room ${room})` : `Dungeon Dweller (Room ${room})`,
+        hp: Math.floor(100 * scale),
+        s: Math.floor(15 * scale),
+        e: Math.floor(10 * scale),
+        d: Math.floor(5 * (1 + room/50)),
+        xp: Math.floor(20 * scale),
+        g: Math.floor(50 * scale),
+        drp: 0.2 + (room * 0.01)
+    };
+
+    if(isBoss) {
+        // Enhance one random stat significantly
+        const bossStats = ['hp', 's', 'e'];
+        const chosen = bossStats[Math.floor(Math.random() * bossStats.length)];
+        dungeonEnemy[chosen] *= 5; 
+        dungeonEnemy.n = "BOSS: " + dungeonEnemy.n;
+    }
+
+    // Trigger the combat screen using your existing runCombat function
+    // We pass -1 for rid to tell the system this is a special dungeon encounter
+    showTab('battle');
+    document.getElementById('world-map').classList.add('hidden');
+    document.getElementById('battle-screen').classList.remove('hidden');
+    
+    // Modification needed in your runCombat to handle this object directly
+    runDungeonCombat(dungeonEnemy);
+}
+
+async function runCombat(rid, eid, isAuto) {
+    let enemy = { ...REGIONS[rid].enemies[eid] };
+    let isBoss = (eid === 1);
+    
+    // We must use ph and eh throughout the function to track live health
+    let ph = getStat('hp') * 3; 
+    let eh = enemy.hp;
+    
+    // Define Max values so the bars know what 100% is
+    const pMax = ph;
+    const eMax = eh;
+    
+    // Initial UI setup
+    updateBattleBars(ph, pMax, eh, eMax, enemy.n);
+    
+    // 1. Handle Boss Affixes
+    let affixHtml = "";
+    if(isBoss && Math.random() > 0.5) {
+        let afx = AFFIXES[Math.floor(Math.random() * AFFIXES.length)];
+        afx.f(enemy); 
+        affixHtml = `<span style="color:${afx.c}">[${afx.n.split(' ')[0]}]</span> `;
+    }
+
+    let t = 0;
+    const logBox = document.getElementById('log');
+    logBox.innerHTML = `<b>COMBAT: ${affixHtml}${enemy.n}</b><br><hr>`;
+    
+    // 2. The Combat Loop
+    while(ph > 0 && eh > 0 && t < 400) {
+        t++;
+        let turnLog = "";
+
+        // --- Pet Turn ---
+        if(p.pet && t % 4 === 0) { 
+            if(p.pet.id === 0) { 
+                ph += 70; 
+                turnLog += `<span style="color:var(--auto)">[Pet] ${p.pet.n} heals you for 70!</span><br>`; 
+            }
+            if(p.pet.id === 1) { 
+                eh -= 300; 
+                turnLog += `<span style="color:var(--skill)">[Pet] ${p.pet.n} deals 300 dmg!</span><br>`;
+            }
+            // Update bars after Pet action
+            updateBattleBars(ph, pMax, eh, eMax, enemy.n);
+        }
+
+        // --- Player Turn ---
+        if(Math.random() * (getStat('dex') + enemy.d) < getStat('dex')) {
+            let d = Math.max(1, getStat('str') - (enemy.e / 3));
+            d *= getGlobalBonus();
+            let isDouble = false;
+            if(p.skills.double > 0 && Math.random() < 0.25) { d *= 3; isDouble = true; }
+            eh -= d;
+            turnLog += `Turn ${t}: You hit ${enemy.n} for <span style="color:var(--essence)">${Math.floor(d)}</span> ${isDouble ? '<b>(CRIT!)</b>' : ''}<br>`;
+            
+            // Update bars after Player action
+            updateBattleBars(ph, pMax, eh, eMax, enemy.n);
+        } else {
+            turnLog += `Turn ${t}: You <span style="color:var(--common)">missed</span>!<br>`;
+        }
+
+        // --- Enemy Turn ---
+        if(eh > 0) {
+            if(Math.random() * (getStat('dex') + enemy.d) < enemy.d) {
+                let dmg = Math.max(1, enemy.s - (getStat('end') / 3));
+                ph -= dmg;
+                if(enemy.vamp) { 
+                    eh += (dmg * enemy.vamp); 
+                    turnLog += `<span style="color:red">${enemy.n} drains your health!</span><br>`; 
+                }
+                turnLog += `Turn ${t}: ${enemy.n} hits you for <span style="color:var(--accent)">${Math.floor(dmg)}</span><br>`;
+                
+                // Update bars after Enemy action
+                updateBattleBars(ph, pMax, eh, eMax, enemy.n);
+            } else {
+                turnLog += `Turn ${t}: You <span style="color:var(--auto)">dodged</span>!<br>`;
+            }
+        }
+
+        logBox.innerHTML += turnLog;
+        logBox.scrollTop = logBox.scrollHeight;
+
+        let speed = (p.settings && p.settings.battleSpeed) ? p.settings.battleSpeed : 200;
+        if(!isAuto) await new Promise(r => setTimeout(r, speed));
+    }
+
+    // 3. Post-Combat Logic (STAYED THE SAME)
+    if(ph > 0) {
+        p.gold += enemy.g; 
+        p.stats.goldEarned = (p.stats.goldEarned || 0) + enemy.g;
+        p.xp += enemy.xp;
+        p.stats.kills++; 
+        
+        logBox.innerHTML += `<hr><b style="color:var(--gold)">VICTORY! +${enemy.g}g +${enemy.xp}xp</b><br>`;
+        
+        if(Math.random() < enemy.drp) { 
+            let d = genGear(); 
+            p.inv.push(d); 
+            p.stats.looted++; 
+            logBox.innerHTML += `<b style="color:var(--mythical)">LOOTED: ${d.name}</b><br>`; 
+        }
+        
+        if(isBoss) {
+            p.stats.bossKills++;
+            if(!p.trophies.includes(enemy.n)) {
+                p.trophies.push(enemy.n);
+                logBox.innerHTML += `<b style="color:var(--legendary)">🏆 TROPHY EARNED: Head of ${enemy.n}</b><br>`;
+            }
+        }
+
+        REGIONS[rid].quests.forEach(q => { 
+            const enemyName = enemy.n.toLowerCase();
+            const questTarget = q.t.toLowerCase();
+            if (enemyName.includes(questTarget) && q.c < q.r) { 
+                q.c++; 
+                logBox.innerHTML += `<small style="color:var(--auto)">Quest Progress: ${q.n} (${q.c}/${q.r})</small><br>`;
+            } 
+        });
+
+        if(isBoss && rid < REGIONS.length - 1) { 
+            if(!p.unlocked.includes(rid + 1)) {
+                p.unlocked.push(rid + 1);
+                logBox.innerHTML += `<b style="color:var(--rare)">NEW REGION DISCOVERED!</b><br>`;
+            }
+        }
+    } else { 
+        p.stats.deaths++; 
+        logBox.innerHTML += `<hr><b style="color:red">DEFEAT!</b><br>`; 
+    }
+    
+    while(p.xp >= (Math.floor(30 * Math.pow(p.lvl, 1.7)))) { 
+        p.xp -= (Math.floor(30 * Math.pow(p.lvl, 1.7))); 
+        p.lvl++; 
+        p.pts++; 
+        logBox.innerHTML += `<b style="color:var(--gold)">LEVEL UP! You are now level ${p.lvl}</b><br>`;
+    }
+    
+    logBox.scrollTop = logBox.scrollHeight;
+    saveGame(); 
+    updateSidebar(); 
+    p.busy = false; 
+    document.getElementById('status-bar').classList.add('hidden');
+    updateUI();
+}
+
+function claimAch(id) {
+    let a = ACHIEVEMENTS.find(x => x.id === id);
+    if(a && !p.claimedAch.includes(id)) {
+        p.claimedAch.push(id);
+        if(a.rw.type === 'gold') p.gold += a.rw.val;
+        if(a.rw.type === 'ess') p.essence += a.rw.val;
+        updateUI();
+    }
+}
+
+/** UI RENDERER **/
+
+
+function updateSidebar() {
+    ['lvl','xp','gold','ess','pts'].forEach(k => {
+        let val = k === 'ess' ? p.essence : p[k];
+        document.getElementById('side-'+k).innerText = Math.floor(val);
+    });
+    document.getElementById('side-nxp').innerText = Math.floor(30 * Math.pow(p.lvl, 1.7));
+}
+
+function updateUI() {
+    ['lvl','xp','gold','ess','pts'].forEach(k => {
+        let val = k === 'ess' ? p.essence : p[k];
+        document.getElementById('side-'+k).innerText = Math.floor(val);
+    });
+    document.getElementById('side-nxp').innerText = Math.floor(30 * Math.pow(p.lvl, 1.7));
+
+const trophyBox = document.getElementById('trophy-display');
+if (p.trophies.length === 0) {
+    trophyBox.innerHTML = `<p style="color:var(--common)">No trophies yet. Defeat regional Bosses to fill this room.</p>`;
+} else {
+    trophyBox.innerHTML = p.trophies.map(t => `
+        <div class="card" style="text-align:center; border: 1px solid var(--gold);">
+            <div style="font-size: 2rem;">💀</div>
+            <b style="color:var(--gold)">${t}</b><br>
+            <small>Slayer of Regions</small>
+        </div>
+    `).join('');
+}
+
+
+    document.getElementById('stats-list').innerHTML = STAT_KEYS.map(s => `
+        <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #27272a;">
+            <span>${s.toUpperCase()}: <b>${getStat(s)}</b> <span class="info-icon" data-tooltip="${TOOLTIPS[s]}">?</span></span>
+            <button class="btn-act" style="width:auto; margin:0; padding:5px 15px;" onclick="p.gold-=(p.train['${s}']+1)*60; p.train['${s}']++; updateUI();" ${p.gold < (p.train[s]+1)*60 ? 'disabled' : ''}>Train (${(p.train[s]+1)*60}g)</button>
+        </div>`).join('');
+
+const card = (it, i, inv) => {
+    let v = {COMMON:30, RARE:150, LEGENDARY:800, MYTHICAL:4000}[it.rarity];
+    
+    let setHtml = "";
+    if (it.set) {
+        const setInfo = ITEM_SETS[it.set];
+        setHtml = `<div style="color:var(--gold); font-size:11px; margin-top:5px;">Set: ${setInfo.name}</div>`;
+    }
+    
+    return `<div class="card" style="border-left: 5px solid var(--${it.rarity.toLowerCase()})">
+        <small style="color:var(--${it.rarity.toLowerCase()})">${it.rarity}</small><br><b>${it.name}</b>
+        ${setHtml}
+        <div style="margin:8px 0;">
+            ${it.stats.map(s => `<div style="color:var(--auto); font-size:12px;">+${s.v} ${s.t.toUpperCase()}</div>`).join('')}
+        </div>
+        ${inv ? `
+            <button class="btn-act" onclick="equipItem(${i})">Equip</button>
+            <button class="btn-act" style="background:#6366f1" onclick="salvageItem(${i}, ${v})">Salvage (+${v}✨)</button>
+        ` : ''}
+    </div>`;
+};
+
+
+	if(document.getElementById('dung-room')) {
+        document.getElementById('dung-room').innerText = p.dungeon.currentRoom;
+    }
+    if(document.getElementById('dung-record')) {
+        document.getElementById('dung-record').innerText = p.dungeon.highScore;
+    }
+	document.getElementById('side-gold').innerText = Math.floor(p.gold).toLocaleString();
+	
+	
+	const nerdBox = document.getElementById('nerd-stats-display');
+const bonusPct = ((getGlobalBonus() - 1) * 100).toFixed(0);
+
+nerdBox.innerHTML = `
+    <div class="stat-card"><span>Total Kills</span><br><b>${p.stats.kills}</b></div>
+    <div class="stat-card"><span>Bosses Defeated</span><br><b>${p.stats.bossKills}</b></div>
+    <div class="stat-card"><span>Mythicals Found</span><br><b style="color:var(--mythical)">${p.stats.mythicalFound || 0}</b></div>
+    <div class="stat-card"><span>Lifetime Gold</span><br><b style="color:var(--gold)">${p.stats.goldEarned || 0}</b></div>
+    <div class="stat-card"><span>Trophy Bonus</span><br><b style="color:var(--auto)">+${bonusPct}% DMG & XP</b></div>
+    <div class="stat-card"><span>Total Deaths</span><br><b style="color:var(--accent)">${p.stats.deaths}</b></div>
+`;
+
+    // document.getElementById('inv-list').innerHTML = p.inv.map((it, i) => card(it, i, true)).join('');
+	const invCont = document.getElementById('inv-list');
+	invCont.innerHTML = ''; // Clear the list first
+
+// We take the inventory array, filter it, sort it, then draw it
+p.inv
+    .filter(item => {
+        // If filter is 'All', keep everything. Otherwise, match the slot name.
+        if (invFilter === 'All') return true;
+        return item.slot === invFilter;
+    })
+    .sort((a, b) => {
+        // Sorting logic: Mythical (4) down to Common (1)
+        const rarityVal = { MYTHICAL: 4, LEGENDARY: 3, RARE: 2, COMMON: 1 };
+        return rarityVal[b.rarity] - rarityVal[a.rarity];
+    })
+    .forEach((it, i) => {
+        // --- START: NEW SET BONUS LOGIC ---
+    let setHtml = "";
+    if (it.set && ITEM_SETS[it.set]) {
+        const setDef = ITEM_SETS[it.set];
+        // Count how many of THIS set the player has EQUIPPED
+        const count = Object.values(p.equip).filter(e => e && e.set === it.set).length;
+        
+        // Build the list of bonuses for this set
+        const bonusList = setDef.bonuses.map(b => {
+            const active = count >= b.count;
+            const color = active ? "var(--auto)" : "#666";
+            const check = active ? "✔" : "○";
+            return `<div style="color:${color}; font-size:11px;">${check} (${b.count}): +${b.value}${b.type==='mult'?'%':''} ${b.stat.toUpperCase()}</div>`;
+        }).join('');
+
+        setHtml = `
+            <div style="background:rgba(0,0,0,0.3); border:1px solid #444; border-radius:4px; padding:6px; margin:8px 0;">
+                <div style="color:var(--gold); font-size:12px; font-weight:bold; margin-bottom:4px;">${setDef.name} (${count}/4)</div>
+                ${bonusList}
+            </div>`;
+    }
+    // --- END: NEW SET BONUS LOGIC ---
+
+    const sVal = it.rarity==="COMMON"?30:(it.rarity==="RARE"?150:500);
+    
+    // In the line below, we inject ${setHtml} into the card template
+    const card = `
+        <div class="card" style="border-top: 3px solid var(--${it.rarity.toLowerCase()})">
+            <div style="display:flex; justify-content:space-between">
+                <b>${it.name}</b>
+                <small style="color:#888">${it.slot}</small>
+            </div>
+            <div style="font-size:13px; margin:5px 0;">
+                ${it.stats.map(s => `<div>${s.t.toUpperCase()}: +${s.v}</div>`).join('')}
+            </div>
+
+            ${setHtml} <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px; margin-top:10px;">
+                <button class="btn-act" onclick="equipItem(${it.id})">Equip</button>
+                <button class="btn-act btn-secondary" onclick="salvageItem(${it.id}, ${sVal})">Salvage (${sVal}✨)</button>
+            </div>
+        </div>`;
+        invCont.innerHTML += card;
+    });
+    document.getElementById('equip-list').innerHTML = Object.entries(p.equip).map(([slot, it]) => {
+    if(!it) return `<div class="card" style="border-color:#333; opacity:0.5; height:80px; display:flex; align-items:center; justify-content:center;">Empty ${slot}</div>`;
+    
+    // --- INSERT SET LOGIC HERE ---
+    let setInfo = "";
+    if (it.set && ITEM_SETS[it.set]) {
+        const setDef = ITEM_SETS[it.set];
+        // Count how many pieces of this set are currently EQUIPPED
+        const count = Object.values(p.equip).filter(e => e && e.set === it.set).length;
+        
+        const bonusesHtml = setDef.bonuses.map(b => {
+            const isActive = count >= b.count;
+            const style = isActive ? "color:var(--auto); font-weight:bold;" : "color:#666;";
+            const symbol = isActive ? "✔" : "○";
+            return `<div style="font-size:10px; ${style}">${symbol} (${b.count}) +${b.value}${b.type==='mult'?'%':''} ${b.stat.toUpperCase()}</div>`;
+        }).join('');
+
+        setInfo = `
+            <div style="margin-top:8px; padding-top:5px; border-top:1px solid #444;">
+                <b style="color:var(--legendary); font-size:11px;">${setDef.name} (${count}/4)</b>
+                ${bonusesHtml}
+            </div>`;
+    }
+    // --- END SET LOGIC ---
+
+    return `
+        <div class="card" style="border-top: 3px solid var(--${it.rarity.toLowerCase()})">
+            <div style="display:flex; justify-content:space-between">
+                <b>${it.name}</b>
+                <small style="color:#888">${it.slot}</small>
+            </div>
+            <div style="font-size:12px; margin:5px 0;">
+                ${it.stats.map(s => `<div>${s.t.toUpperCase()}: +${s.v}</div>`).join('')}
+            </div>
+            ${setInfo} 
+        </div>`;
+}).join('');
+
+if (document.getElementById('battle-screen').classList.contains('hidden')) {
+// Inside updateUI(), replace the world-map .map() block:
+document.getElementById('world-map').innerHTML = REGIONS.map(r => {
+    const allQuestsDone = r.quests.every(q => q.c >= q.r);
+    // Default value if slider isn't touched yet
+    const currentVal = document.getElementById(`grind-slider-${r.id}`)?.value || 10;
+
+    return `
+    <div class="panel ${!p.unlocked.includes(r.id) ? 'region-locked' : ''}">
+        <h3>${r.name} ${!p.unlocked.includes(r.id) ? '🔒' : ''}</h3>
+        <div class="quest-box">${r.quests.map(q => `<div class="quest-line ${q.c >= q.r ? 'quest-done' : ''}"><span>${q.n}</span> <span>${q.c}/${q.r}</span></div>`).join('')}</div>
+        
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-act" style="flex:1" onclick="startBattle(${r.id}, 0, false)" >Hunt</button>
+            <button class="btn-act" style="flex:1; background:var(--accent)" onclick="startBattle(${r.id}, 1, false)" >BOSS</button>
+            
+            <div class="panel" style="width:100%; margin:10px 0 0 0; padding:10px; background:rgba(0,0,0,0.2); border:1px dashed #444;">
+                ${allQuestsDone ? `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <small>Auto-Battles:</small>
+                        <b id="grind-count-${r.id}" style="color:var(--mythical)">${currentVal}</b>
+                    </div>
+                    <input type="range" id="grind-slider-${r.id}" min="5" max="50" value="${currentVal}" step="5" style="width:100%; accent-color:var(--mythical);" 
+                        oninput="document.getElementById('grind-count-${r.id}').innerText = this.value; 
+                                 document.getElementById('grind-btn-${r.id}').innerText = 'Grind x' + this.value + ' (' + (this.value * 25) + '✨)';">
+                    
+                    <button id="grind-btn-${r.id}" class="btn-act" style="background:var(--mythical); color:#fff;" 
+                        onclick="startAutoGrind(${r.id}, 0, parseInt(document.getElementById('grind-slider-${r.id}').value))" 
+                        >
+                        Grind x${currentVal} (${currentVal * 25}✨)
+                    </button>
+                ` : `
+                    <div style="text-align:center; color:#555; font-size:12px; padding:5px;">Finish Quests to Unlock Auto-Grind</div>
+                `}
+            </div>
+        </div>
+    </div>`;
+}).join('');
+    }
+
+    const sks = [{id:'double', n:'Fatal Strike', d:'Chance for 3x Dmg'}, {id:'blast', n:'Arcane Blast', d:'Int Dmg / 5 turns'}, {id:'regen', n:'Holy Regen', d:'Heal % / 10 turns'}];
+    document.getElementById('skill-list').innerHTML = sks.map(s => `<div class="card"><b>${s.n} (Lv ${p.skills[s.id]})</b><br><small>${s.d}</small><button class="btn-act" onclick="p.pts--; p.skills['${s.id}']++; updateUI();" ${p.pts < 1 ? 'disabled':''}>Upgrade</button></div>`).join('');
+
+    const crafts = [{r:'RARE', e:300}, {r:'LEGENDARY', e:2500}, {r:'MYTHICAL', e:15000}];
+    document.getElementById('craft-list').innerHTML = crafts.map(c => `<div class="card"><b>${c.r} Infusion</b><button class="btn-act" onclick="p.essence-=${c.e}; p.inv.push(genGear('${c.r}')); p.stats.looted++; updateUI();" ${p.essence < c.e ? 'disabled':''}>Forge (${c.e}✨)</button></div>`).join('');
+
+    const petP = [{n:'Life Slime', d:'Heals 70 HP', id:0, g:2500}, {n:'Fire Drake', d:'Deals 300 DMG', id:1, g:20000}];
+document.getElementById('pet-list').innerHTML = petP.map(pt => {
+    const isOwned = p.pet && p.pet.id === pt.id;
+    const canAfford = p.gold >= pt.g;
+    
+    return `<div class="card">
+        <b>${pt.n}</b><br>
+        <small>${pt.d}</small>
+        <button class="btn-act" 
+            onclick="buyPet(${pt.id})" 
+            ${(isOwned || !canAfford) ? 'disabled' : ''}>
+            ${isOwned ? 'Active' : `Adopt (${pt.g}g)`}
+        </button>
+    </div>`;
+}).join('');
+    
+    document.getElementById('relic-list').innerHTML = STAT_KEYS.map(s => `<div class="card"><b>Orb of ${s.toUpperCase()}</b><br><small>Level ${p.relics[s]} (+50 Stat)</small><button class="btn-act" onclick="p.essence-=(p.relics['${s}']+1)*800; p.relics['${s}']++; updateUI();" ${p.essence < (p.relics[s]+1)*800 ? 'disabled' : ''}>Upgrade (${(p.relics[s]+1)*800}✨)</button></div>`).join('');
+    if(p.pet) { document.getElementById('pet-display').classList.remove('hidden'); document.getElementById('pet-display').innerHTML = `<b>Active Pet:</b> ${p.pet.n} (${p.pet.d} every 4 turns)`; }
+
+    document.getElementById('achieve-list').innerHTML = ACHIEVEMENTS.map(a => {
+        let done = a.req(p); let claimed = p.claimedAch.includes(a.id);
+        return `<div class="achieve-row ${claimed ? 'achieve-done' : ''}"><div><b>${a.n}</b><br><small style="color:#888">${a.desc}</small></div>${claimed ? '<b style="color:var(--auto)">Done</b>' : (done ? `<button class="btn-act" style="width:auto; margin:0;" onclick="claimAch('${a.id}')">Claim</button>` : `<small style="color:#555">Locked</small>`)}</div>`;
+    }).join('');
+
+    /** RENDER MERCHANT **/
+    let timeLeft = Math.max(0, Math.floor((p.merchant.nextRefresh - Date.now()) / 1000));
+    let h = Math.floor(timeLeft/3600), m = Math.floor((timeLeft%3600)/60);
+    document.getElementById('merch-timer').innerText = `Restocks in: ${h}h ${m}m`;
+    
+    document.getElementById('merchant-list').innerHTML = p.merchant.stock.map((it, i) => `
+        <div class="card" style="border-left:5px solid var(--${it.rarity.toLowerCase()})">
+            <small style="color:var(--${it.rarity.toLowerCase()})">${it.rarity}</small><br><b>${it.name}</b>
+            <div style="margin:8px 0;">${it.stats.map(s => `<div style="color:var(--auto); font-size:12px;">+${s.v} ${s.t.toUpperCase()}</div>`).join('')}</div>
+            <button class="btn-act" onclick="buyItem(${i})" ${p.gold < it.price ? 'disabled':''}>Buy (${it.price}g)</button>
+        </div>`).join('');
+
+    /** RENDER MISSIONS **/
+    if(p.missions.active) {
+        let m = p.missions.active;
+        let total = m.duration * 1000;
+        let elapsed = Date.now() - m.startTime;
+        let pct = Math.min(100, (elapsed / total) * 100);
+        let done = elapsed >= total;
+			if (!document.getElementById('mission-timer-display')) {
+						document.getElementById('active-mission').innerHTML = `
+							<div style="width:100%">
+								<div style="display:flex; justify-content:space-between">
+									<b>${m.title}</b> <span id="mission-timer-display">--</span>
+								</div>
+								<div class="progress-container"><div id="mission-progress-fill" class="progress-fill"></div></div>
+								<button id="mission-complete-btn" class="btn-act" onclick="completeMission()"></button>
+							</div>`;
+					}
+					
+					// Target specific elements to prevent flickering
+					const timerText = document.getElementById('mission-timer-display');
+					const fill = document.getElementById('mission-progress-fill');
+					const btn = document.getElementById('mission-complete-btn');
+
+					if(timerText) timerText.innerText = done ? 'Completed' : Math.floor((total-elapsed)/1000) + 's left';
+					if(fill) fill.style.width = pct + "%";
+					if(btn) {
+						btn.innerText = done ? 'Complete Mission' : 'In Progress...';
+						btn.disabled = !done;
+						btn.style.background = done ? '#16a34a' : '#444';
+					}
+		
+			} else {
+        document.getElementById('active-mission').innerText = "No Active Mission. Select one below.";
+    }
+
+    document.getElementById('mission-list').innerHTML = p.missions.available.map((m, i) => `
+        <div class="card" style="border-left: 5px solid var(--${m.color})">
+            <b style="color:var(--${m.color})">${m.title}</b>
+            <div style="font-size:12px; color:#aaa; margin:5px 0;">Duration: ${m.duration/60}m • Chance for Item: ${(m.rewards.dropChance*100).toFixed(0)}%</div>
+            <div style="font-size:12px;">Rewards: <span style="color:var(--gold)">${m.rewards.gold}g</span>, <span style="color:var(--auto)">${m.rewards.xp}xp</span></div>
+            <button class="btn-act" onclick="startMission(${i})" ${p.missions.active ? 'disabled':''}>Start Mission</button>
+        </div>`).join('');
+}
+
+/** HELPERS **/
+function showTab(id) {
+    // 1. Hide all tabs (Using your working '.tab' selector)
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach(tab => {
+        tab.classList.add('hidden');
+    });
+
+    // 2. Clear 'active' from ALL sidebar buttons
+    // This ensures only the current one stays red
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    // 3. Show the target tab
+    const target = document.getElementById('tab-' + id);
+    if (target) {
+        target.classList.remove('hidden');
+    }
+
+    // 4. Specifically handle the Expedition/Battle screen toggle
+    if (id === 'expeditions' || id === 'battle') {
+        document.getElementById('world-map').classList.remove('hidden');
+        document.getElementById('battle-screen').classList.add('hidden');
+    }
+
+    // 5. Add 'active' to the button that was JUST clicked
+    // This turns the current button red
+    if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+    }
+
+if (window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('open');
+    }
+	
+    updateUI();
+}
+
+async function startAutoGrind(rid, eid, loops) {
+
+    if (p.missions && p.missions.active) {
+        showModal("Mission in Progress", `
+            <div style="text-align:center; padding: 20px;">
+                <div style="font-size: 50px; margin-bottom: 15px;">📜</div>
+                <h3 style="color:var(--gold)">Mission Ongoing</h3>
+                <p style="color:var(--text); line-height:1.6; font-style: italic;">
+                    "You better not mess up the ongoing mission by slaying those monsters!"
+                </p>
+                <div style="margin-top:20px; padding:10px; background:rgba(0,0,0,0.3); border:1px dashed var(--gold); border-radius:8px;">
+                    <small style="color:var(--gold)">Finish your current task first.</small>
+                </div>
+            </div>
+        `);
+        return; 
+    }
+	
+    const cost = 25 * loops;
+    if (p.essence < cost) {
+        showModal("Insufficient Essence", `You need ${cost}✨ to perform ${loops} battles.`);
+        return;
+    }
+    
+    p.essence -= cost;
+    p.busy = true;
+    
+    const grindLoot = [];
+    let totalGold = 0;
+    let totalXp = 0;
+    const startLvl = p.lvl;
+
+    document.getElementById('status-bar').classList.remove('hidden');
+    
+    for (let i = 0; i < loops; i++) {
+        document.getElementById('status-msg').innerText = `Expedition: ${i + 1}/${loops}`;
+        p.busyUntil = Date.now() + 200; 
+		
+        const invSizeBefore = p.inv.length;
+        const goldBefore = p.gold;
+        const xpBefore = p.xp;
+        const lvlBefore = p.lvl;
+
+        // Run the existing combat logic
+        await runCombat(rid, eid, true); 
+        
+        // Track Gold Gain
+        totalGold += (p.gold - goldBefore);
+        
+        // Fix: Correct XP Calculation regardless of level-up
+        if (p.lvl > lvlBefore) {
+            let xpToNext = Math.floor(30 * Math.pow(lvlBefore, 1.7));
+            totalXp += (xpToNext - xpBefore) + p.xp;
+        } else {
+            totalXp += (p.xp - xpBefore);
+        }
+        
+        // Track Loot Gain
+        if (p.inv.length > invSizeBefore) {
+            const newItem = p.inv[p.inv.length - 1];
+            grindLoot.push(newItem);
+            if (newItem.rarity === "MYTHICAL") createParticles(); 
+        }
+        
+        await new Promise(r => setTimeout(r, 20)); 
+    } // End of Loop
+
+    p.busy = false;
+    document.getElementById('status-bar').classList.add('hidden');
+	
+    const levelsGained = p.lvl - startLvl;
+    const lvlUpText = levelsGained > 0 ? `<div style="color:var(--gold); margin-top:5px;">↑ Gained ${levelsGained} Levels!</div>` : '';
+    
+    let lootHtml = grindLoot.length > 0 
+        ? grindLoot.map(it => `
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #222; padding:4px 0;">
+                <span style="color:var(--${it.rarity.toLowerCase()})">★ ${it.name}</span>
+                <small style="color:#666">${it.slot}</small>
+            </div>`).join('')
+        : "<div style='color:#555; padding:10px;'>No gear dropped during this expedition.</div>";
+    
+    showModal("Expedition Results", `
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:15px;">
+            <div class="panel" style="margin:0; padding:10px; border-color:var(--gold)">
+                <small>Total Gold</small><br><b style="color:var(--gold)">+${totalGold}</b>
+            </div>
+            <div class="panel" style="margin:0; padding:10px; border-color:var(--auto)">
+                <small>Total XP</small><br><b style="color:var(--auto)">+${totalXp}</b>
+                ${lvlUpText}
+            </div>
+        </div>
+        <div style="text-align:left; max-height:200px; overflow-y:auto; background:#000; padding:10px; border-radius:8px; border:1px solid #333;">
+            <div style="font-size:12px; color:#888; margin-bottom:8px; border-bottom:1px solid #444;">LOOT RETRIEVED:</div>
+            ${lootHtml}
+        </div>
+        <p style="font-size:12px; color:#666; margin-top:10px;">The expedition in <b>${REGIONS[rid].name}</b> is complete.</p>
+    `);
+    
+    updateUI();
+}
+
+function showLog(text, color) {
+    showTab('battle'); // Force switch to the log view
+    const logBox = document.getElementById('log');
+    document.getElementById('world-map').classList.add('hidden');
+    document.getElementById('battle-screen').classList.remove('hidden');
+    logBox.innerHTML += `<div style="color:${color}; margin: 5px 0;">> ${text}</div>`;
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+function startBattle(rid, eid, auto) {
+    // 1. MISSION LOCK: Use the showModal helper you already have in your code
+    if (p.missions && p.missions.active) {
+        showModal("Mission in Progress", `
+            <div style="text-align:center; padding: 20px;">
+                <div style="font-size: 50px; margin-bottom: 15px;">📜</div>
+                <h3 style="color:var(--gold)">Mission Ongoing</h3>
+                <p style="color:var(--text); line-height:1.6; font-style: italic;">
+                    "You better not mess up the ongoing mission by slaying those monsters!"
+                </p>
+                <div style="margin-top:20px; padding:10px; background:rgba(0,0,0,0.3); border:1px dashed var(--gold); border-radius:8px;">
+                    <small style="color:var(--gold)">Finish your current task first.</small>
+                </div>
+            </div>
+        `);
+        return; 
+    }
+
+    // 2. COOLDOWN CHECK
+    if (p.busy) return; 
+
+    // 3. COMBAT START
+    p.busy = true; 
+    p.busyUntil = Date.now() + (auto ? 400 : 1500);
+    document.getElementById('status-bar').classList.remove('hidden');
+    document.getElementById('status-msg').innerText = "In Combat: " + REGIONS[rid].enemies[eid].n;
+    
+    setTimeout(() => { 
+        if(!auto) { 
+            document.getElementById('world-map').classList.add('hidden'); 
+            document.getElementById('battle-screen').classList.remove('hidden'); 
+        } 
+        runCombat(rid, eid, auto); 
+    }, auto ? 400 : 1500);
+}
+
+function closeBattle() { document.getElementById('battle-screen').classList.add('hidden'); document.getElementById('world-map').classList.remove('hidden'); updateUI();}
+setInterval(() => { 
+    const bar = document.getElementById('status-bar');
+    const timerText = document.getElementById('status-timer');
+    const msg = document.getElementById('status-msg');
+
+    if(p.busy) { 
+        let s = Math.ceil((p.busyUntil - Date.now()) / 1000); 
+        
+        if (s <= 0) {
+            // Only hide if NOT on a mission (missions stay visible to show "Complete" button)
+            if (!p.missions.active) {
+                bar.classList.add('hidden');
+                p.busy = false;
+            }
+            timerText.innerText = "0s"; 
+        } else {
+            bar.classList.remove('hidden');
+            timerText.innerText = s + "s";
+        }
+    } else if (!p.missions.active) {
+        bar.classList.add('hidden');
+    }
+    
+    // Update Mission Tab visuals if open
+    if(p.missions.active && !document.getElementById('tab-missions').classList.contains('hidden')) updateUI();
+}, 200);
+
+// INIT
+loadGame(); 
+setInterval(saveGame, 30000); 
+</script>
+</body>
+</html>
